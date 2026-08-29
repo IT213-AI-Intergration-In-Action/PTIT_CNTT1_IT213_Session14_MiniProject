@@ -1,0 +1,271 @@
+{
+  "info": {
+    "_postman_id": "smarthub-ai-logistics-v1",
+    "name": "SmartHub — AI Logistics Center API",
+    "description": "Postman Collection cho 4 phân hệ SmartHub: RAG, Agent, MCP Analytics, LLMOps",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Module 1 — RAG Tra Cứu Quy Chế",
+      "item": [
+        {
+          "name": "1.1 Nạp tài liệu quy chế mặc định vào PgVector",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/rag/ingest/default",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "rag", "ingest", "default"]
+            },
+            "description": "Nạp file rikei-express-policy.md vào PgVector store. Chạy 1 lần trước khi tra cứu."
+          }
+        },
+        {
+          "name": "1.2 Tra cứu quy chế bồi thường hàng bị hỏng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/rag/ask?question=Mức bồi thường tối đa khi hàng bị hư hỏng là bao nhiêu?",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "rag", "ask"],
+              "query": [
+                {
+                  "key": "question",
+                  "value": "Mức bồi thường tối đa khi hàng bị hư hỏng là bao nhiêu?"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.3 Tra cứu thời gian giao hàng cam kết",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/rag/ask?question=Thời gian giao hàng cam kết nội tỉnh và liên vùng Bắc-Nam là bao lâu?",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "rag", "ask"],
+              "query": [
+                {
+                  "key": "question",
+                  "value": "Thời gian giao hàng cam kết nội tỉnh và liên vùng Bắc-Nam là bao lâu?"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.4 Anti-Hallucination Test (Câu hỏi ngoài quy chế)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/rag/ask?question=Chính sách hoàn tiền khi mua vé máy bay như thế nào?",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "rag", "ask"],
+              "query": [
+                {
+                  "key": "question",
+                  "value": "Chính sách hoàn tiền khi mua vé máy bay như thế nào?"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Module 2 — Agent Xử Lý Sự Cố Tự Động",
+      "item": [
+        {
+          "name": "2.1 Báo cáo sự cố hàng bị hỏng (Agent bóc tách & tạo Incident)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Đơn RK-2026-001 của tôi gửi tuần trước bị ướt sũng hỏng đồ ở kho Hà Nội, đề nghị kiểm tra ngay\",\n  \"sessionId\": "session-001"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/v1/operations/chat",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "operations", "chat"]
+            }
+          }
+        },
+        {
+          "name": "2.2 Báo cáo sự cố giao trễ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Đơn RK-2026-003 cam kết giao hôm qua nhưng đến giờ vẫn chưa tới, bưu cục Hà Nội xem giúp\",\n  \"sessionId\": "session-002"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/v1/operations/chat",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "operations", "chat"]
+            }
+          }
+        },
+        {
+          "name": "2.3 Defensive Test (Mã vận đơn không tồn tại)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Đơn RK-9999-999 bị hỏng hàng ở kho Đà Nẵng\",\n  \"sessionId\": "session-003"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/v1/operations/chat",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "operations", "chat"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Module 3 — MCP Analytics Báo Cáo",
+      "item": [
+        {
+          "name": "3.1 Phân tích hiệu suất bưu cục HN-01",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Tổng hợp báo cáo hiệu suất vận hành của bưu cục HN-01\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/v1/analytics/chat",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "analytics", "chat"]
+            }
+          }
+        },
+        {
+          "name": "3.2 Tra cứu danh sách đơn trễ/hỏng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Liệt kê tất cả các đơn hàng bị giao trễ (DELAYED) tại bưu cục SG-02\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/v1/analytics/chat",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "analytics", "chat"]
+            }
+          }
+        },
+        {
+          "name": "3.3 Thống kê sự cố tuần qua",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Thống kê tổng số lượng sự cố phân loại theo mức độ nghiêm trọng trong tuần qua\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/v1/analytics/chat",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "analytics", "chat"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Module 4 — LLMOps & Observability",
+      "item": [
+        {
+          "name": "4.1 Trạng thái Observability & Profiles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/llmops/status",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "llmops", "status"]
+            }
+          }
+        },
+        {
+          "name": "4.2 Hướng dẫn xem Langfuse Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/llmops/langfuse-guide",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "llmops", "langfuse-guide"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

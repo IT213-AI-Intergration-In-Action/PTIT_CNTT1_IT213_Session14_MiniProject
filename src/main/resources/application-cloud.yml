@@ -1,0 +1,64 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.ollama.autoconfigure.OllamaChatAutoConfiguration
+      - org.springframework.ai.model.ollama.autoconfigure.OllamaEmbeddingAutoConfiguration
+
+  ai:
+    # Vô hiệu hoá Ollama trong cloud profile
+    ollama:
+      chat:
+        enabled: false
+      embedding:
+        enabled: false
+
+    openai:
+      # OpenRouter API Gateway hỗ trợ Function Calling
+      base-url: https://openrouter.ai/api
+      api-key: ${AI_API_KEY:}
+      chat:
+        enabled: true
+        options:
+          model: ${AI_MODEL:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free}
+          temperature: 0.3
+      embedding:
+        enabled: true
+        options:
+          model: ${AI_EMBEDDING_MODEL:liquid/lfm-2.5-embedding-350m:free}
+
+    vectorstore:
+      pgvector:
+        dimensions: 1024
+
+    # MCP Client (Tắt auto-connect tự gọi lại chính app khi startup)
+    mcp:
+      client:
+        enabled: false
+
+langfuse:
+  public-key: ${LANGFUSE_PUBLIC_KEY:}
+  secret-key: ${LANGFUSE_SECRET_KEY:}
+  host: ${LANGFUSE_HOST:https://us.cloud.langfuse.com}
+  enabled: true
+  otlp-endpoint: ${LANGFUSE_OTLP_ENDPOINT:${langfuse.host}/api/public/otel/v1/traces}
+  otlp-enabled: true
+
+# ============================================================
+# MANAGEMENT — OpenTelemetry → Langfuse (LLMOps Module 4)
+# ============================================================
+management:
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0    # 100% sampling cho research/dev
+
+  otlp:
+    tracing:
+      endpoint: ${langfuse.otlp-endpoint}
+      compression: none
+
+logging:
+  level:
+    org.springframework.ai.openai: INFO
+    io.opentelemetry: DEBUG      # Debug OTel để verify Langfuse traces
+    com.smarthub: DEBUG

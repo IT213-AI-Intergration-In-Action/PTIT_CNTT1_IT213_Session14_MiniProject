@@ -1,0 +1,133 @@
+# ============================================================
+# application.yml — CẤU HÌNH CHUNG (COMMON CONFIGURATION)
+# SmartHub — AI-Powered Logistics Operations Center
+#
+# Default Active Profile: cloud (OpenAI / OpenRouter + Langfuse)
+# Database: Supabase PostgreSQL + PgVector (sslmode=require)
+# ============================================================
+
+spring:
+  application:
+    name: smarthub
+
+  config:
+    import: optional:file:.env[.properties]
+
+  # Mặc định kích hoạt profile 'cloud' (OpenAI / OpenRouter + Langfuse)
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:cloud}
+
+  # Tắt Spring Boot banner để bảo vệ stdout cho MCP JSON-RPC
+  main:
+    banner-mode: off
+
+  # ============================================================
+  # DATABASE — Supabase PostgreSQL + pgvector
+  # Cấu hình kết nối tới Supabase Cloud (PgVector)
+  # Supabase yêu cầu sslmode=require khi kết nối từ bên ngoài
+  # ============================================================
+  datasource:
+    url: jdbc:postgresql://aws-0-ap-southeast-2.pooler.supabase.com:6543/postgres?sslmode=require
+    username: ${DB_USER:}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none           # Schema được quản lý qua schema.sql
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  sql:
+    init:
+      mode: always             # Chạy schema.sql + data.sql mỗi lần khởi động
+      schema-locations: classpath:db/schema.sql
+      data-locations: classpath:db/data.sql
+      continue-on-error: true  # Bỏ qua lỗi nếu bảng đã tồn tại (IF NOT EXISTS)
+
+  # ============================================================
+  # SPRING AI — Vector Store (PgVector)
+  # Dimension = 768 → tương thích cả Ollama (nomic-embed-text)
+  #             và OpenAI text-embedding-3-small (với dimensions: 768)
+  # ============================================================
+  ai:
+    vectorstore:
+      pgvector:
+        initialize-schema: true          # Tự động tạo bảng vector_store + HNSW index
+        index-type: hnsw                 # HNSW index cho tốc độ tìm kiếm cao
+        distance-type: cosine_distance   # Cosine similarity (phù hợp NLP)
+        dimensions: 768                  # Kích thước vector thống nhất
+
+    # Observability — bật input/output capture cho Langfuse (profile cloud)
+    chat:
+      observations:
+        include-prompt: true
+        include-completion: true
+
+    # MCP Server — expose logistics tools qua HTTP/SSE transport
+    mcp:
+      server:
+        enabled: true
+        name: smarthub-mcp-server
+        version: 1.0.0
+        # QUAN TRỌNG: WebMVC transport dùng SSE (HTTP) thay cho Stdio
+        # → Không có rủi ro Stdio Pollution trong web application.
+        # → Logback được cấu hình redirect sang System.err để bảo vệ stdout
+        #   (xem src/main/resources/logback-spring.xml).
+
+# ============================================================
+# SERVER
+# ============================================================
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+# ============================================================
+# MANAGEMENT — Actuator + Tracing
+# ============================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0    # 100% sampling cho development
+
+  # Tắt đẩy OTLP metrics về localhost:4318 (tránh spam warning log)
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  metrics:
+    export:
+      otlp:
+        enabled: false
+
+# ============================================================
+# SWAGGER UI / SPRINGDOC
+# ============================================================
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+  info:
+    title: "SmartHub API — AI Logistics Operations Center"
+    description: "4 phân hệ: RAG (Module 1), Agent (Module 2), MCP (Module 3), LLMOps (Module 4)"
+    version: "1.0.0"
+
+# ============================================================
+# LOGGING — Xem thêm logback-spring.xml để redirect sang stderr
+# ============================================================
+logging:
+  level:
+    com.smarthub: DEBUG
+    org.springframework.ai: INFO
+    org.springframework.web: INFO

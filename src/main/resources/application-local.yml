@@ -1,0 +1,60 @@
+# ============================================================
+# application-local.yml — PROFILE: LOCAL (OLLAMA)
+# ============================================================
+# Kích hoạt: --spring.profiles.active=local
+#             hoặc: ./gradlew bootRun --args='--spring.profiles.active=local'
+#
+# Yêu cầu:
+#   - Ollama đang chạy tại http://localhost:11434
+#   - Đã pull models:
+#     ollama pull llama3.2
+#     ollama pull nomic-embed-text
+#
+# Ghi chú vector dimension:
+#   nomic-embed-text → 768 chiều (matches application.yml dimensions=768)
+# ============================================================
+
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+
+  ai:
+    # Vô hiệu hoá OpenAI trong local profile
+    openai:
+      api-key: "NOT_USED_IN_LOCAL_PROFILE"
+      chat:
+        enabled: false
+      embedding:
+        enabled: false
+
+    # ---- OLLAMA CHAT MODEL ----
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+
+      chat:
+        model: ${OLLAMA_CHAT_MODEL:llama3.2}
+        options:
+          temperature: 0.3    # Thấp → giảm hallucination (tốt cho RAG)
+          num-ctx: 4096
+          top-p: 0.9
+
+      embedding:
+        model: ${OLLAMA_EMBED_MODEL:nomic-embed-text}  # 768-dim
+
+    # MCP Client (Tắt auto-connect tự gọi lại chính app khi startup)
+    mcp:
+      client:
+        enabled: false
+
+# Tắt OTLP tracing trong local — không cần Langfuse khi offline
+management:
+  otlp:
+    tracing:
+      enabled: false
+
+logging:
+  level:
+    org.springframework.ai.ollama: DEBUG
+    com.smarthub: DEBUG
